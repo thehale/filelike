@@ -2,9 +2,11 @@
 # Copyright (c) 2026 Joseph Hale
 # SPDX-License-Identifier: MPL-2.0
 
-# Usage: bin/lib/files [--extension EXT]... [--shebang WORD]...
+# Usage: filelike LANGUAGE...
 
 set -euo pipefail
+
+USAGE="Usage: filelike LANGUAGE..."
 
 EXCLUDED_DIRECTORIES=(
 	vendor
@@ -14,32 +16,46 @@ EXTENSIONS=()
 SHEBANGS=()
 
 main() {
-	read_options "$@"
+	read_languages "$@"
 	list_repo_files | select_matching_files | omit_excluded_paths
 }
 
-read_options() {
-	while (($# > 0)); do
-		case "$1" in
-		--extension)
-			EXTENSIONS+=("${2:?--extension needs a name}")
-			shift 2
-			;;
-		--shebang)
-			SHEBANGS+=("${2:?--shebang needs a word}")
-			shift 2
-			;;
-		*)
-			echo "Usage: bin/lib/files [--extension EXT]... [--shebang WORD]..." >&2
-			exit 1
-			;;
-		esac
-	done
-
-	if ((${#EXTENSIONS[@]} + ${#SHEBANGS[@]} == 0)); then
-		echo "bin/lib/files: give at least one --extension or --shebang" >&2
-		exit 1
+read_languages() {
+	if (($# == 0)); then
+		refuse
+	else
+		local language
+		for language in "$@"; do
+			read_language "$language"
+		done
 	fi
+}
+
+refuse() {
+	echo "$USAGE" >&2
+	exit 1
+}
+
+read_language() {
+	case "$1" in
+	--help)
+		echo "$USAGE"
+		exit 0
+		;;
+	-*)
+		refuse
+		;;
+	bash)
+		EXTENSIONS+=(sh bash)
+		SHEBANGS+=(bash)
+		;;
+	markdown)
+		EXTENSIONS+=(md markdown)
+		;;
+	*)
+		EXTENSIONS+=("$1")
+		;;
+	esac
 }
 
 list_repo_files() {
@@ -57,7 +73,6 @@ list_deleted_files() {
 select_matching_files() {
 	local files
 	files="$(cat)"
-	[[ -n "$files" ]] || return 0
 
 	{
 		select_by_extension <<<"$files"
@@ -66,23 +81,23 @@ select_matching_files() {
 }
 
 select_by_extension() {
-	((${#EXTENSIONS[@]})) || return 0
-
 	local pattern
 	pattern="$(printf '%s|' "${EXTENSIONS[@]}")"
 	sed -n -E "/\\.(${pattern%|})$/ p"
 }
 
 select_by_shebang() {
-	((${#SHEBANGS[@]})) || return 0
+	if ((${#SHEBANGS[@]})); then
+		local pattern
+		pattern="$(printf '%s|' "${SHEBANGS[@]}")"
+		select_first_lines_matching "^#!.*[ /](${pattern%|})$"
+	fi
+}
 
-	local pattern
-	pattern="$(printf '%s|' "${SHEBANGS[@]}")"
-	local shebang="^#!.*[ /](${pattern%|})$"
-
+select_first_lines_matching() {
 	local file
 	while IFS= read -r file; do
-		if first_line_matches "$file" "$shebang"; then
+		if first_line_matches "$file" "$1"; then
 			echo "$file"
 		fi
 	done

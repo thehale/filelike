@@ -38,7 +38,7 @@ Follow `bin/check/markdownlint` for a check that carries configuration. It write
 the config to a temporary directory, passes it to the tool, and removes it on
 exit, so no dotfile lands in a repository built from this template.
 
-Take the file list from `filelike`, sourced from `bin/lib/filelike`, rather
+Take the file list from `filelike`, which bin/ci runs from `src/`, rather
 than globbing. It reads what git tracks, drops deleted files, and skips
 `vendor/`.
 

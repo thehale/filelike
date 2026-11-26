@@ -5,9 +5,9 @@ SPDX-License-Identifier: MPL-2.0
 
 <div align="center">
 
-# Filelike
+# filelike
 
-tagline...
+List the files of a repository that are written in a language.
 
 <!-- BADGES -->
 [![License: MPL-2.0](https://badgen.net/github/license/thehale/filelike)](https://github.com/thehale/filelike/blob/main/LICENSE)
@@ -16,13 +16,42 @@ tagline...
 [![Follow Joseph Hale on LinkedIn](https://jhale.dev/badges/follow.svg)](https://www.linkedin.com/comm/mynetwork/discovery-see-all?usecase=PEOPLE_FOLLOWS&followMember=thehale)
 </div>
 
+```console
+$ filelike bash
+bin/ci
+bin/lib/tools
+lib/deploy.sh
+```
+
 ## Quickstart
+
+### Usage
+
+Name the languages, and pipe the list into the tool that checks them.
+
+```bash
+filelike bash | xargs shellcheck
+filelike bash bats | xargs grep -n TODO
+filelike markdown | xargs markdownlint-cli2
+```
+
+It lists what git would commit: tracked files and untracked ones that are not
+ignored, less files deleted from the working tree and anything under a
+`vendor/` directory. The list is sorted, one path per line.
+
+`bash` selects `.sh` and `.bash` files and files whose shebang runs bash,
+and `markdown` selects `.md` and `.markdown` files. Any other language is
+taken as a file extension, so `filelike yaml` lists the `.yaml` files.
+
+## Development
 
 ```bash
 bin/setup  # Install the tools
 bin/ci     # Run the checks
 bin/ci --fix  # Fix what can be fixed automatically
 ```
+
+`bin/ci` checks this repository with its own `src/filelike`.
 
 ## License
 

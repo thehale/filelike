@@ -6,12 +6,12 @@ set -euo pipefail
 
 # shellcheck source=bin/lib/colors
 source "$(dirname "${BASH_SOURCE[0]}")/lib/colors"
-# shellcheck source=bin/lib/filelike
-source "$(dirname "${BASH_SOURCE[0]}")/lib/filelike"
 # shellcheck source=bin/lib/timing
 source "$(dirname "${BASH_SOURCE[0]}")/lib/timing"
 # shellcheck source=bin/lib/tools
 source "$(dirname "${BASH_SOURCE[0]}")/lib/tools"
+
+PATH="$PWD/src:$PATH"
 
 results=""
 
@@ -34,7 +34,7 @@ function main() {
 		check "Bash: Format" "filelike bash | xargs shfmt --diff"
 		check "Bash: Order" "filelike bash | bashorder check"
 		check "Bash: Portability" "filelike bash bats | bin/check/portable"
-		check "Bash: Test" "BATS_TEST_TIMEOUT=10 bats --recursive bin"
+		check "Bash: Test" "BATS_TEST_TIMEOUT=10 bats --recursive bin src"
 		check "Actions: Lint" "actionlint"
 		check "Actions: Audit" "zizmor --quiet .github"
 		check "YAML: Format" "bin/check/yamlformat"
