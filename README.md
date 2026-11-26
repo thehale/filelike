@@ -25,6 +25,23 @@ lib/deploy.sh
 
 ## Quickstart
 
+### Installation
+
+Use mise
+
+```bash
+mise use github:thehale/filelike
+```
+
+Or drop it somewhere on your `PATH`:
+
+```bash
+curl -o ~/.local/bin/filelike \
+  https://raw.githubusercontent.com/thehale/filelike/main/src/filelike
+
+chmod +x ~/.local/bin/filelike
+```
+
 ### Usage
 
 Name the languages, and pipe the list into the tool that checks them.
@@ -51,7 +68,9 @@ bin/ci     # Run the checks
 bin/ci --fix  # Fix what can be fixed automatically
 ```
 
-`bin/ci` checks this repository with its own `src/filelike`.
+`bin/ci` checks this repository with its own `src/filelike`. `bin/publish`
+pushes the version tag on `main` and releases `src/filelike` as
+`filelike.tar.gz`, which is the archive mise installs.
 
 ## License
 

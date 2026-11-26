@@ -5,6 +5,7 @@
 setup_file() {
 	unset "${!GIT_@}"
 	unset CI
+	unset GITHUB_TOKEN
 
 	cd "${BATS_FILE_TMPDIR:?}"
 	start_workstation
@@ -20,8 +21,10 @@ start_workstation() {
 }
 
 commit_release() {
-	mkdir bin
+	mkdir bin src
 	passing_checks
+	printf '#!/usr/bin/env bash\n' >src/filelike
+	stub gh 'echo "gh $*"'
 
 	git add --all
 	git commit --quiet --message "Release"
@@ -31,6 +34,12 @@ commit_release() {
 passing_checks() {
 	printf '#!/usr/bin/env bash\nexit 0\n' >bin/ci
 	chmod +x bin/ci
+}
+
+stub() {
+	mkdir -p ../stubs
+	printf '#!/usr/bin/env bash\n%s\n' "$2" >"../stubs/$1"
+	chmod +x "../stubs/$1"
 }
 
 share_release() {
@@ -45,13 +54,14 @@ setup() {
 
 	cp -R "$BATS_FILE_TMPDIR/." "${BATS_TEST_TMPDIR:?}"
 	cd "$BATS_TEST_TMPDIR/workstation"
+	PATH="$BATS_TEST_TMPDIR/stubs:$PATH"
 }
 
 origin_tags() {
 	git --git-dir ../origin.git tag --list
 }
 
-@test "rehearses the push when asked, leaving origin without the tag" {
+@test "builds the archive when asked to rehearse, releasing nothing" {
 	git --git-dir ../origin.git tag --delete v1.0.0
 
 	run "$PUBLISH" --dry-run
@@ -59,15 +69,28 @@ origin_tags() {
 	[ "$status" -eq 0 ]
 	[ "$(origin_tags)" = '' ]
 	[[ "$output" == *"Rehearsing"* ]]
+	[[ "$output" == *" filelike"* ]]
+	[[ "$output" != *"gh release"* ]]
 }
 
-@test "pushes the tag" {
+@test "pushes the tag, then releases the archive" {
 	git --git-dir ../origin.git tag --delete v1.0.0
 
 	run "$PUBLISH"
 
 	[ "$status" -eq 0 ]
 	[ "$(origin_tags)" = 'v1.0.0' ]
+	[[ "$output" == *"gh release create v1.0.0 "*"/filelike.tar.gz "* ]]
+}
+
+@test "refuses a workstation that cannot reach GitHub" {
+	stub gh 'exit 1'
+
+	run "$PUBLISH"
+
+	[ "$status" -eq 1 ]
+	[[ "$output" == *"Nothing here can reach GitHub"* ]]
+	[[ "$output" == *"    gh auth login"* ]]
 }
 
 @test "succeeds when origin already carries the tag" {
